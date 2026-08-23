@@ -30,6 +30,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Loader2 } from 'lucide-react';
 
 import { 
+  initialAgents,
   initialStats, 
   reliabilityTrendData, 
   testScenarios
@@ -63,7 +64,13 @@ function AppContent() {
 
   // Storage-persisted state
   const [evalMode, setEvalMode] = useState(loadStoredEvalMode());
-  const [agents, setAgents] = useState([]);
+  const [agents, setAgents] = useState(() => {
+    const stored = localStorage.getItem('agentiq_agents');
+    if (stored) {
+      try { return JSON.parse(stored); } catch (e) {}
+    }
+    return initialAgents;
+  });
   const [evaluationRuns, setEvaluationRuns] = useState(() => loadStoredEvaluations());
   const [reports, setReports] = useState(() => loadStoredReports());
   const [stats, setStats] = useState(initialStats);
@@ -113,13 +120,17 @@ function AppContent() {
     saveStoredEvalMode(evalMode);
   }, [evalMode]);
 
+  useEffect(() => {
+    localStorage.setItem('agentiq_agents', JSON.stringify(agents));
+  }, [agents]);
+
   // Load agents from Express SQLite backend
   const loadAgentsFromBackend = async () => {
     try {
       const data = await fetchAgentsApi();
       setAgents(data);
     } catch (e) {
-      console.warn('Failed to load agents from backend', e);
+      console.warn('Failed to load agents from backend, using local storage cache', e);
     }
   };
 
